@@ -64,14 +64,29 @@ export function AICopilot() {
       alert("Voice recognition not supported in this browser. Try Chrome.");
       return;
     }
-    const SpeechRecognition =
-      (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    type SpeechRecognitionResultEventLike = {
+      results: ArrayLike<ArrayLike<{ transcript: string }>>;
+    };
+    type SpeechRecognitionLike = {
+      lang: string;
+      interimResults: boolean;
+      onstart: (() => void) | null;
+      onend: (() => void) | null;
+      onresult: ((event: SpeechRecognitionResultEventLike) => void) | null;
+      start: () => void;
+    };
+    const speechWindow = window as unknown as {
+      SpeechRecognition?: new () => SpeechRecognitionLike;
+      webkitSpeechRecognition?: new () => SpeechRecognitionLike;
+    };
+    const SpeechRecognition = speechWindow.SpeechRecognition || speechWindow.webkitSpeechRecognition;
+    if (!SpeechRecognition) return;
     const recognition = new SpeechRecognition();
     recognition.lang = "en-US";
     recognition.interimResults = false;
     recognition.onstart = () => setListening(true);
     recognition.onend = () => setListening(false);
-    recognition.onresult = (event: any) => {
+    recognition.onresult = (event) => {
       const transcript = event.results[0][0].transcript;
       send(transcript);
     };
